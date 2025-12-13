@@ -7,26 +7,45 @@ import bcrypt from "bcryptjs";
 
 import { prisma } from "@/lib/prisma";
 
-type RequiredEnvVar =
-  | "GOOGLE_CLIENT_ID"
-  | "GOOGLE_CLIENT_SECRET"
-  | "NEXTAUTH_SECRET";
+const createGoogleProvider = () => {
+  const clientId = process.env.GOOGLE_CLIENT_ID;
+  const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
 
-const requireEnv = (key: RequiredEnvVar): string => {
-  const value = process.env[key];
-  if (!value) {
-    throw new Error(`Missing required environment variable: ${key}`);
+  if (!clientId || !clientSecret) {
+    if (process.env.NODE_ENV !== "production") {
+      console.warn(
+        "Google OAuth provider disabled: set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET to enable.",
+      );
+    }
+    return null;
   }
-  return value;
+
+  return GoogleProvider({ clientId, clientSecret });
 };
+
+const requiredSecret = () => {
+  const secret = process.env.NEXTAUTH_SECRET;
+
+  if (!secret) {
+    const message = "Missing NEXTAUTH_SECRET environment variable.";
+    if (process.env.NODE_ENV === "production") {
+      throw new Error(message);
+    }
+
+    console.warn(
+      `${message} Falling back to NextAuth's auto-generated development secret.`,
+    );
+  }
+
+  return secret;
+};
+
+const googleProvider = createGoogleProvider();
 
 export const authOptions: NextAuthOptions = {
   adapter: PrismaAdapter(prisma),
   providers: [
-    GoogleProvider({
-      clientId: requireEnv("GOOGLE_CLIENT_ID"),
-      clientSecret: requireEnv("GOOGLE_CLIENT_SECRET"),
-    }),
+    ...(googleProvider ? [googleProvider] : []),
     CredentialsProvider({
       name: "Credentials",
       credentials: {
@@ -69,7 +88,7 @@ export const authOptions: NextAuthOptions = {
       },
     }),
   ],
-  secret: requireEnv("NEXTAUTH_SECRET"),
+  secret: requiredSecret(),
   session: {
     strategy: "jwt",
   },

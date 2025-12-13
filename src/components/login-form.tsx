@@ -1,6 +1,6 @@
 "use client";
-import { useState } from "react";
-import { useSession, signIn } from "next-auth/react";
+import { useEffect, useState } from "react";
+import { signIn } from "next-auth/react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,6 +17,25 @@ export function LoginForm({
   const [name, setName] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [error, setError] = useState("");
+  const [googleEnabled, setGoogleEnabled] = useState(false);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    fetch("/api/auth/providers")
+      .then((res) => res.json())
+      .then((providers: Record<string, unknown>) => {
+        if (!isMounted) return;
+        setGoogleEnabled(Boolean(providers?.google));
+      })
+      .catch((err) => {
+        console.error("Failed to load auth providers", err);
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -152,6 +171,16 @@ export function LoginForm({
           <Button type="submit" className="w-full">
             {isSignUp ? "Sign Up" : "Login"}
           </Button>
+          {googleEnabled && !isSignUp && (
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full"
+              onClick={() => signIn("google", { callbackUrl: "/" })}
+            >
+              Continue with Google
+            </Button>
+          )}
         </div>
       </form>
     </div>

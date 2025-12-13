@@ -1,5 +1,5 @@
 "use client";
-import { useSession, signIn, signOut } from "next-auth/react";
+import { useSession, signOut } from "next-auth/react";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation"; // ✅ Import Next.js router
 import { LoginForm } from "@/components/login-form";
@@ -13,15 +13,17 @@ import {
 } from "@/config/current-event";
 
 export default function Page() {
-  const { data: session } = useSession();
+  const { data: session, status } = useSession();
   const router = useRouter();
   const [picks, setPicks] = useState({});
   const [hasSubmittedPicks, setHasSubmittedPicks] = useState(false);
-  const [loading, setLoading] = useState(true);
 
   // ✅ Check if user has already submitted picks
   useEffect(() => {
-    if (!session) return;
+    if (!session?.user?.id) {
+      setHasSubmittedPicks(false);
+      return;
+    }
 
     async function checkUserPicks() {
       try {
@@ -35,13 +37,11 @@ export default function Page() {
         }
       } catch (error) {
         console.error("❌ Failed to check picks:", error);
-      } finally {
-        setLoading(false);
       }
     }
 
     checkUserPicks();
-  }, [session]);
+  }, [session?.user?.id]);
 
   // ✅ Handles fighter selection
   const handleFighterPick = (fightId, fighter) => {
@@ -101,7 +101,7 @@ export default function Page() {
     }
   };
 
-  if (loading) {
+  if (status === "loading") {
     return <p className="text-center text-lg">Loading...</p>;
   }
 
