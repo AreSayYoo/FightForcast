@@ -1,6 +1,5 @@
 "use client";
 import "@/styles/globals.css";import { useEffect, useState } from "react";
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import {
@@ -78,7 +77,7 @@ export default function Leaderboard() {
             </TableBody>
           </Table>
         ) : (
-          <p className="text-gray-400">You haven't submitted any picks.</p>
+          <p className="text-gray-400">{"You haven't submitted any picks."}</p>
         )}
       </div>
 

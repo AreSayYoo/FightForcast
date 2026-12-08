@@ -1,8 +1,50 @@
+import { createHash, timingSafeEqual } from "crypto";
+import type { NextApiRequest, NextApiResponse } from "next";
+
 import { prisma } from "@/lib/prisma";
 
-export default async function handler(req, res) {
+// No UI, cron, or script calls this route. The User model has no admin role,
+// so a session check would either lock the endpoint out or let any signed-in
+// user recompute every score. Callers must send
+// `Authorization: Bearer <UPDATE_SCORES_SECRET>`.
+const SECRET_ENV = "UPDATE_SCORES_SECRET";
+
+const hashesMatch = (provided: string, secret: string): boolean => {
+  const providedHash = createHash("sha256").update(provided).digest();
+  const secretHash = createHash("sha256").update(secret).digest();
+  return timingSafeEqual(providedHash, secretHash);
+};
+
+const isAuthorized = (req: NextApiRequest): boolean => {
+  const secret = process.env[SECRET_ENV];
+  if (!secret) {
+    console.error(`${SECRET_ENV} is not set; refusing to update scores.`);
+    return false;
+  }
+
+  const header = req.headers.authorization;
+  if (typeof header !== "string" || !header.startsWith("Bearer ")) {
+    return false;
+  }
+
+  const provided = header.slice("Bearer ".length).trim();
+  if (!provided) {
+    return false;
+  }
+
+  return hashesMatch(provided, secret);
+};
+
+export default async function handler(
+  req: NextApiRequest,
+  res: NextApiResponse,
+) {
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
+  }
+
+  if (!isAuthorized(req)) {
+    return res.status(401).json({ error: "Unauthorized" });
   }
 
   try {
