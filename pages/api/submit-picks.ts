@@ -2,7 +2,11 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { getServerSession } from "next-auth/next";
 import { MethodOfVictory, Prisma } from "@prisma/client";
 
-import { CURRENT_EVENT, METHOD_OF_VICTORY_VALUES } from "@/config/current-event";
+import {
+  CURRENT_EVENT,
+  METHOD_OF_VICTORY_VALUES,
+  type FightDefinition,
+} from "@/config/current-event";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
@@ -28,7 +32,7 @@ class HttpError extends Error {
 }
 
 const METHOD_SET = new Set<string>(METHOD_OF_VICTORY_VALUES);
-const FIGHT_LOOKUP = new Map(
+const FIGHT_LOOKUP = new Map<string, FightDefinition>(
   CURRENT_EVENT.fights.map((fight) => [fight.id, fight]),
 );
 

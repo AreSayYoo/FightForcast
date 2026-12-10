@@ -2,12 +2,11 @@
 import { useSession } from "next-auth/react";
 import React from "react";
 import { useState } from "react";
-import {Button} from "@/components/ui/button";
-
 
 export default function PickForm({ fights, eventId }) {
   const { data: session } = useSession();
   const [selectedFighter, setSelectedFighter] = useState({});
+  void eventId;
 
   const handleSubmit = async (fightId: string, fighter: string) => {
     if (!session) return;
